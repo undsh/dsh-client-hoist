@@ -16,6 +16,7 @@
 
 ```bash
 pnpm add dsh-client-hoist
+pnpm add @tanstack/react-query -D # 由于默认会打包为副本，所以不需要放在 dependencies 里
 ```
 
 ## 使用
@@ -40,6 +41,9 @@ pnpm add dsh-client-hoist
       "share": ["@tanstack/react-query"],
       "inject": ["dsh-client-hoist"]
     }
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.107.1"
   }
 }
 ```

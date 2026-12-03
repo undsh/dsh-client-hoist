@@ -16,6 +16,7 @@
 
 ```bash
 pnpm add dsh-client-hoist
+pnpm add @tanstack/react-query -D # Since the default behavior is to bundle copies, it's not necessary to declare in dependencies.
 ```
 
 ## Usage
@@ -40,6 +41,9 @@ Declare what to share in `package.json`:
       "share": ["@tanstack/react-query"],
       "inject": ["dsh-client-hoist"]
     }
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.107.1"
   }
 }
 ```
