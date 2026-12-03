@@ -14,18 +14,16 @@
 
 ## Why?
 
-Each DSH client plugin ships a self-contained `client.js`: apart from `react`, `react-dom`, and `@deepseek-ai/*`, dependencies are bundled into its own artifact. When two plugins both use `@tanstack/react-query`, the page ends up with two unrelated copies. Doubled bytes are just the symptom; module identity is the real problem — the context and cache a `QueryClientProvider` sets up in one copy are invisible to `useQueryClient` from the other. Declaring the library in `dependencies` changes nothing either: each artifact still requires its own copy.
+Plugins bundle their dependencies into `client.js`, so two plugins on the same library put two copies on the page: doubled bytes, and two separate module instances — a cache built by the provider in one copy is invisible from the other.
 
-`dsh-client-hoist` lets one copy be reused across plugins: at build time the libraries listed in `share` are externalized from `client.js` and bundled once per library; at runtime the host groups copies by name and major, injects a single file per group, and remaps each plugin's `require` to the major it declared. Plugins keep publishing, building, and upgrading on their own — no monorepo, no shared build tool.
+`dsh-client-hoist` externalizes these libraries, builds one copy per library, then injects one file per name + major group at runtime while remapping each plugin's `require`. Plugins still publish and build on their own.
 
 ```mermaid
 flowchart LR
-  A["plugin A: react-query 5.x"] --> G["group by name + major"]
-  B["plugin B: react-query 5.x"] --> G
-  G --> S["one copy: both plugins see the same module instance"]
+  A["plugin A: recharts"] --> G["group by name + major"]
+  B["plugin B: recharts"] --> G
+  G --> S["one copy: both plugins share the same module instance"]
 ```
-
-What is shared is the module instance, not two artifacts stitched together and picked between: plugins on different majors (5.x and 4.x) still get one copy each, they just stop duplicating within a major.
 
 ## Install
 
@@ -85,6 +83,17 @@ dist/client.js
 dist/client.tanstack-react-query.5.107.1.9f3c1a2b.js
 dist/client.deps.json
 ```
+
+## Examples
+
+The bigger the library, the bigger the win:
+
+| Library | What sharing buys |
+| --- | --- |
+| `@tanstack/react-query`, `zustand` | separate copies mean separate caches and subscriptions |
+| `recharts`, `echarts` | hundreds of KB to 1 MB per copy, so no duplicate download or parse |
+
+Package root only: listing `echarts` externalizes `echarts` and `echarts/*`, but only the root gets a copy — import from the package root in your code.
 
 ## How it works
 

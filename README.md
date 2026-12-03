@@ -14,18 +14,16 @@
 
 ## Why？
 
-DSH 客户端插件各自打成自包含的 `client.js`：除 `react`、`react-dom`、`@deepseek-ai/*` 外，依赖都会被打进自己的产物。两个插件都用 `@tanstack/react-query` 时，页面里就出现两份互不相干的副本。体积翻倍只是表面现象，真正的麻烦是模块实例——Provider 在第一份副本里建立的 context 与缓存，第二份副本里的 `useQueryClient` 根本看不到；把库写进 `dependencies` 也没用，产物依旧 require 自己那一份。
+插件各自把依赖打进 `client.js`：两个插件共用同一个库，页面里就有两份副本——体积翻倍，模块实例也各算各的，Provider 建好的缓存在另一份里根本看不见。
 
-`dsh-client-hoist` 让同一份副本跨插件复用：构建时把 `share` 声明的库从 `client.js` 外置、每库单独打一份；运行时宿主按「库名 + major」分组，每组只注入一个文件，再把各插件的 `require` 重映射到它声明的 major。插件仍然各自发布、各自构建、各自升级，不需要 monorepo，也不需要统一构建工具。
+`dsh-client-hoist` 把这类库从 `client.js` 外置，每库只打一份；运行时按「库名 + major」注入一份，再把各插件的 `require` 重映射过去。插件照旧独立发布、独立构建。
 
 ```mermaid
 flowchart LR
-  A["插件 A：react-query 5.x"] --> G["按「库名 + major」分组"]
-  B["插件 B：react-query 5.x"] --> G
-  G --> S["一份副本：两个插件拿到同一个模块实例"]
+  A["插件 A：recharts"] --> G["按「库名 + major」分组"]
+  B["插件 B：recharts"] --> G
+  G --> S["一份副本：两个插件共用同一个模块实例"]
 ```
-
-共用的是模块实例，不是把两份产物拼起来再挑着加载：major 不同的插件（5.x 与 4.x）仍各拿一份，只是同一 major 内不再重复。
 
 ## 安装
 
@@ -85,6 +83,17 @@ dist/client.js
 dist/client.tanstack-react-query.5.107.1.9f3c1a2b.js
 dist/client.deps.json
 ```
+
+## 用例
+
+体积越大收益越大：
+
+| 库 | 收益 |
+| --- | --- |
+| `@tanstack/react-query`、`zustand` | 副本分开，缓存与订阅就各算各的 |
+| `recharts`、`echarts` | 单份数百 KB 到 1 MB，省掉重复下载与解析 |
+
+只认包根入口：`share` 里写 `echarts` 会连 `echarts/*` 一起外置，但只为包根产出副本，代码里请从包根 import。
 
 ## 机制
 
