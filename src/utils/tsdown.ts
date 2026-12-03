@@ -23,7 +23,7 @@ import { clientFilePath, DEPS_FORMAT, versionParts } from './registry'
 
 export interface DshClientHoistOptions {
   /**
-   * Update the package.json "files" array so the emitted deps.json is published.
+   * Update the package.json "files" array so the emitted client.deps.json is published.
    * Set to false to fail the build instead of touching the working tree.
    * @default true
    */
@@ -116,7 +116,7 @@ async function emitSharedBundles(build: HoistBuild, updateFiles: boolean): Promi
   const dir = relativeOutDir(root, outDir)
   const exported = clientExportDirectory(pkg)
   if (exported !== undefined && exported !== dir)
-    throw new Error(`dsh-client-hoist: exports["./client"] lives in "${exported}" but the build writes client.js to "${dir}"; deps.json must sit next to client.js`)
+    throw new Error(`dsh-client-hoist: exports["./client"] lives in "${exported}" but the build writes client.js to "${dir}"; client.deps.json must sit next to client.js`)
   const deps: Record<string, DepRecord> = {}
   const output: { path: string, code: string }[] = []
   for (const lib of share) {

@@ -47,7 +47,7 @@ describe('filesCoverOutput', () => {
     expect(filesCoverOutput(['.'], 'dist')).toBe(true)
   })
 
-  it('rejects a files list that would drop the emitted deps.json', () => {
+  it('rejects a files list that would drop the emitted client.deps.json', () => {
     expect(filesCoverOutput(['lib'], 'dist')).toBe(false)
     expect(filesCoverOutput([], 'dist')).toBe(false)
     expect(filesCoverOutput(['dist-lib'], 'dist')).toBe(false)
@@ -61,8 +61,8 @@ describe('package layout', () => {
     expect(clientExportDirectory({ exports: { '.': './dist/index.js' } })).toBeUndefined()
   })
 
-  it('names the published deps.json entry next to client.js', () => {
-    expect(publishEntryPath('dist')).toBe('dist/deps.json')
-    expect(publishEntryPath('')).toBe('deps.json')
+  it('names the published client.deps.json entry next to client.js', () => {
+    expect(publishEntryPath('dist')).toBe('dist/client.deps.json')
+    expect(publishEntryPath('')).toBe('client.deps.json')
   })
 })

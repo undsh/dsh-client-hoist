@@ -46,7 +46,7 @@ function requirePage(): Page {
 
 function requireMittDep(): DepRecord {
   if (mittDep === undefined)
-    throw new Error('the alpha fixture deps.json was not read')
+    throw new Error('the alpha fixture client.deps.json was not read')
   return mittDep
 }
 
@@ -86,7 +86,7 @@ async function buildFixture(name: string): Promise<void> {
 }
 
 async function readManifest(name: string): Promise<DepsManifest> {
-  return JSON.parse(await readFile(join(FIXTURE_ROOT, name, 'dist', 'deps.json'), 'utf8')) as DepsManifest
+  return JSON.parse(await readFile(join(FIXTURE_ROOT, name, 'dist', 'client.deps.json'), 'utf8')) as DepsManifest
 }
 
 async function readProbe(page: Page): Promise<ProbeSnapshot> {
@@ -137,7 +137,7 @@ describe('dsh-client-hoist shared runtime', () => {
     const alpha = await readManifest('e2e-alpha')
     mittDep = alpha.deps.mitt
     if (mittDep === undefined)
-      throw new Error('e2e-alpha deps.json does not declare mitt')
+      throw new Error('e2e-alpha client.deps.json does not declare mitt')
     fixturePage = await commands.launch()
   })
 

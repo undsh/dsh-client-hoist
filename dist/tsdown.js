@@ -23,7 +23,7 @@ function isPlatformModule(specifier) {
 //#endregion
 //#region src/utils/build.ts
 const SHARED_BUNDLE_FOOTER = "return module.exports;}});";
-const DEPS_FILE = "deps.json";
+const DEPS_FILE = "client.deps.json";
 function sharedBundleBanner(id) {
 	return `window.__ModuleLoader__.load({id:${JSON.stringify(id)},factory:(require)=>{var module={exports:{}};var exports=module.exports;`;
 }
@@ -216,7 +216,7 @@ async function emitSharedBundles(build, updateFiles) {
 	const pkg = readPackageJson(root);
 	const dir = relativeOutDir(root, outDir);
 	const exported = clientExportDirectory(pkg);
-	if (exported !== void 0 && exported !== dir) throw new Error(`dsh-client-hoist: exports["./client"] lives in "${exported}" but the build writes client.js to "${dir}"; deps.json must sit next to client.js`);
+	if (exported !== void 0 && exported !== dir) throw new Error(`dsh-client-hoist: exports["./client"] lives in "${exported}" but the build writes client.js to "${dir}"; client.deps.json must sit next to client.js`);
 	const deps = {};
 	const output = [];
 	for (const lib of share) {

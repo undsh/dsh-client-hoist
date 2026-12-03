@@ -35,18 +35,18 @@ describe('compareVersions', () => {
 
 describe('parseDepsManifest', () => {
   it('rejects a sibling file name the DSH chunk route would not serve', () => {
-    expect(() => parseDepsManifest('a deps.json', {
+    expect(() => parseDepsManifest('a client.deps.json', {
       format: DEPS_FORMAT,
       deps: { mitt: { version: '3.0.1', major: 3, minor: 0, file: 'client.node.mitt.js' } },
     })).toThrow(/client\.<name>\.js/u)
-    expect(() => parseDepsManifest('a deps.json', {
+    expect(() => parseDepsManifest('a client.deps.json', {
       format: DEPS_FORMAT,
       deps: { mitt: { version: '3.0.1', major: 3, minor: 0, file: 'mitt.js' } },
     })).toThrow(/client\.<name>\.js/u)
   })
 
   it('rejects an unsupported format version', () => {
-    expect(() => parseDepsManifest('a deps.json', { format: 2, deps: {} })).toThrow(/format must be 1/u)
+    expect(() => parseDepsManifest('a client.deps.json', { format: 2, deps: {} })).toThrow(/format must be 1/u)
   })
 })
 

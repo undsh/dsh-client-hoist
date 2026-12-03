@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path'
 import { isPlatformModule } from '../config/constants'
 
 export const SHARED_BUNDLE_FOOTER = 'return module.exports;}});'
-export const DEPS_FILE = 'deps.json'
+export const DEPS_FILE = 'client.deps.json'
 
 export function sharedBundleBanner(id: string): string {
   return `window.__ModuleLoader__.load({id:${JSON.stringify(id)},factory:(require)=>{var module={exports:{}};var exports=module.exports;`

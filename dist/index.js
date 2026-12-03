@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-const DEPS_FILE_NAME = "deps.json";
+const DEPS_FILE_NAME = "client.deps.json";
 const CLIENT_FILE_NAME = /^client\.[A-Za-z0-9][\w.-]*\.js$/;
 const CLIENT_NODE_PREFIX = "client.node.";
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Z.-]+))?(?:\+[0-9A-Z.-]+)?$/i;

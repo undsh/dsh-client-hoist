@@ -1,5 +1,5 @@
 export const DEPS_FORMAT = 1
-export const DEPS_FILE_NAME = 'deps.json'
+export const DEPS_FILE_NAME = 'client.deps.json'
 
 export interface DepRecord {
   version: string

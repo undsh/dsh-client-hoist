@@ -64,12 +64,12 @@ Import as usual. `client.js` keeps only `require('@tanstack/react-query')`, and 
 ```
 dist/client.js
 dist/client.tanstack-react-query.5.107.1.9f3c1a2b.js
-dist/deps.json
+dist/client.deps.json
 ```
 
 ## How it works
 
-- Build: `share` entries are externalized, bundled once per library, and recorded in `deps.json`; the plugin appends `<output>/deps.json` to `files`.
+- Build: `share` entries are externalized, bundled once per library, and recorded in `client.deps.json`; the plugin appends `<output>/client.deps.json` to `files`.
 - Runtime: the host groups copies by name and major, injects one file per group, and remaps each plugin's `require` to the major it declared. A plugin without a declaration falls back to the highest major.
 
 `react`, `react-dom`, and `@deepseek-ai/*` are already external, so keep them out of `share`. Use `DshClientHoist({ files: false })` to validate `files` instead of editing `package.json`.

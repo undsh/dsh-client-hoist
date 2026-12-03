@@ -64,12 +64,12 @@ export default defineConfig([
 ```
 dist/client.js
 dist/client.tanstack-react-query.5.107.1.9f3c1a2b.js
-dist/deps.json
+dist/client.deps.json
 ```
 
 ## 机制
 
-- 构建：`share` 里的库被外置，每个库单独打一份副本并写入 `deps.json`；插件同时把 `<output>/deps.json` 补进 `files`。
+- 构建：`share` 里的库被外置，每个库单独打一份副本并写入 `client.deps.json`；插件同时把 `<output>/client.deps.json` 补进 `files`。
 - 运行时：宿主按「库名 + major」分组，每组只注入一个文件，并把每个插件的 `require` 重映射到它声明的 major；没有声明的插件使用该库最高的 major。
 
 `react`、`react-dom`、`@deepseek-ai/*` 本来就 external，不要写进 `share`。用 `DshClientHoist({ files: false })` 可以只校验 `files`、不改 `package.json`。
