@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { isPlatformModule } from '../src/config/constants'
+import {
+  clientExportDirectory,
+  filesCoverOutput,
+  publishEntryPath,
+  readSharedLibraries,
+} from '../src/utils/build'
+
+describe('readSharedLibraries', () => {
+  it('returns the declared share list once, in declaration order', () => {
+    const pkg = { dsh: { client: { share: ['mitt', 'date-fns', 'mitt'] } } }
+    expect(readSharedLibraries(pkg, 'plugin')).toEqual(['mitt', 'date-fns'])
+  })
+
+  it('treats a missing share list as nothing to hoist', () => {
+    expect(readSharedLibraries({}, 'plugin')).toEqual([])
+    expect(readSharedLibraries({ dsh: { client: { platform: 'web' } } }, 'plugin')).toEqual([])
+  })
+
+  it('rejects platform modules the template already externalizes', () => {
+    expect(() => readSharedLibraries({ dsh: { client: { share: ['react'] } } }, 'plugin')).toThrow(/platform module/u)
+    expect(() => readSharedLibraries({ dsh: { client: { share: ['@deepseek-ai/dsh-client-store'] } } }, 'plugin')).toThrow(/platform module/u)
+  })
+
+  it('rejects a share list that is not an array of non-empty strings', () => {
+    expect(() => readSharedLibraries({ dsh: { client: { share: ['mitt', ''] } } }, 'plugin')).toThrow(/string array/u)
+  })
+})
+
+describe('isPlatformModule', () => {
+  it('covers the React baseline and the deepseek-ai scope', () => {
+    expect(isPlatformModule('react')).toBe(true)
+    expect(isPlatformModule('react-dom/client')).toBe(true)
+    expect(isPlatformModule('@deepseek-ai/dsh-client-modules')).toBe(true)
+    expect(isPlatformModule('mitt')).toBe(false)
+  })
+})
+
+describe('filesCoverOutput', () => {
+  it('accepts every form that publishes the output directory', () => {
+    expect(filesCoverOutput(['dist'], 'dist')).toBe(true)
+    expect(filesCoverOutput(['./dist'], 'dist')).toBe(true)
+    expect(filesCoverOutput(['dist/'], 'dist')).toBe(true)
+    expect(filesCoverOutput(['dist/**'], 'dist')).toBe(true)
+    expect(filesCoverOutput(['dist/*'], 'dist')).toBe(true)
+    expect(filesCoverOutput(['.'], 'dist')).toBe(true)
+  })
+
+  it('rejects a files list that would drop the emitted deps.json', () => {
+    expect(filesCoverOutput(['lib'], 'dist')).toBe(false)
+    expect(filesCoverOutput([], 'dist')).toBe(false)
+    expect(filesCoverOutput(['dist-lib'], 'dist')).toBe(false)
+  })
+})
+
+describe('package layout', () => {
+  it('derives the client directory from the published export', () => {
+    expect(clientExportDirectory({ exports: { './client': './dist/client.cjs' } })).toBe('dist')
+    expect(clientExportDirectory({ exports: { './client': './client.js' } })).toBe('')
+    expect(clientExportDirectory({ exports: { '.': './dist/index.js' } })).toBeUndefined()
+  })
+
+  it('names the published deps.json entry next to client.js', () => {
+    expect(publishEntryPath('dist')).toBe('dist/deps.json')
+    expect(publishEntryPath('')).toBe('deps.json')
+  })
+})

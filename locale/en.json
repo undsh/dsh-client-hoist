@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Shared client dependencies",
+    "description": "Keep one runtime copy of a browser dependency across client plugins: the build externalizes each shared library per major, and the host remaps require to the copy each plugin declared."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "e2e-beta",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client.cjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "share": [
+        "mitt"
+      ],
+      "inject": [
+        "dsh-client-hoist"
+      ]
+    }
+  }
+}

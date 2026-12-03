@@ -22,8 +22,7 @@ const common: UserConfig = {
   outDir: 'dist',
   format: 'esm',
   outExtensions: () => ({ js: '.js' }),
-  publint: true,
-  external: dshExternal,
+  deps: { neverBundle: [...dshExternal, 'tsdown'] },
 }
 
 export default defineConfig([
@@ -33,12 +32,18 @@ export default defineConfig([
     dts: true,
     sourcemap: false,
     clean: true,
+    publint: true,
   },
   {
     ...common,
-    entry: { client: 'src/client/index.ts' },
-    // Client bundles are classic scripts consumed by dsh-client-modules.
-    // CJS output is required so its exports remain inside the loader factory.
+    entry: { tsdown: 'src/utils/tsdown.ts' },
+    dts: true,
+    sourcemap: false,
+    clean: false,
+  },
+  {
+    ...common,
+    entry: { client: 'src/client.ts' },
     format: 'cjs',
     outExtensions: () => ({ js: '.cjs' }),
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },

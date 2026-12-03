@@ -9,6 +9,7 @@ import { dshCommand, exchangeProcessLaunchToken, freePort, stop, trustedProcessL
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const PROFILE_NAME = 'dsh.e2e'
+const FIXTURE_NAMES = ['e2e-alpha', 'e2e-beta', 'e2e-gamma'] as const
 const STARTUP_TIMEOUT_MS = 120_000
 const COMMAND_TIMEOUT_MS = 180_000
 const MAX_OUTPUT_BUFFER_BYTES = 16_384
@@ -151,7 +152,7 @@ export async function launchShell(): Promise<ShellScaffold> {
       return
     closed = true
     await stopChild()
-    await rm(home, { recursive: true, force: true })
+    await rm(home, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 })
   }
 
   async function restart(): Promise<void> {
@@ -163,9 +164,13 @@ export async function launchShell(): Promise<ShellScaffold> {
 
   try {
     await run(['--profile', PROFILE_NAME, '--from-default-profile', 'web', '--dump-config'])
-    const linkedRepo = REPO_ROOT.replace(/\\/gu, '/')
-    await run(['plugin', '--profile', PROFILE_NAME, 'add', '--ignore-scripts', `link:${linkedRepo}`])
-    await writeFile(patchPath, '- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n')
+    const linked = [REPO_ROOT, ...FIXTURE_NAMES.map(name => join(REPO_ROOT, 'test', 'fixtures', name))]
+      .map(directory => `link:${directory.replace(/\\/gu, '/')}`)
+    await run(['plugin', '--profile', PROFILE_NAME, 'add', '--ignore-scripts', ...linked])
+    const entries = ['dsh-client-hoist', ...FIXTURE_NAMES]
+      .map(name => `    - id: ${name}\n      name: ${name}`)
+      .join('\n')
+    await writeFile(patchPath, `- insert:\n${entries}\n- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n`)
     await boot()
 
     return {

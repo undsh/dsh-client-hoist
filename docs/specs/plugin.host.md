@@ -1,6 +1,6 @@
 # 插件宿主架构协议
 
-适用于插件宿主装配、Agent 工具、事件、文件存储、调度和 HTTP 路由。叠加 [通用开发协议](<devlopment.md>) 和 [领域服务协议](<plugin.host.service.md>)。
+适用于插件宿主装配、Agent 工具、事件、文件存储、调度和 HTTP 路由。叠加 [通用开发协议](<devlopment.md>)。
 
 ## 架构边界
 

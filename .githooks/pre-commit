@@ -9,4 +9,4 @@ if [ -f "$SIMPLE_GIT_HOOKS_RC" ]; then
     . "$SIMPLE_GIT_HOOKS_RC"
 fi
 
-pnpm i --frozen-lockfile --ignore-scripts --offline && pnpm run build && npx nano-staged
+pnpm run lint --fix

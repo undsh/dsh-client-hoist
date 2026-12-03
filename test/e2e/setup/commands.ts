@@ -10,6 +10,7 @@ const VIEWPORT = { width: 1440, height: 900 }
 let scaffold: ShellScaffold | undefined
 let browser: Browser | undefined
 let current: Page | undefined
+let currentPageErrors: string[] = []
 
 /** The current DSH page, or a freshly opened one. */
 export async function page(fresh = false): Promise<Page> {
@@ -20,6 +21,11 @@ export async function page(fresh = false): Promise<Page> {
   }
   assertLaunched()
   return current!
+}
+
+/** Page errors and console errors collected from the current page, in arrival order. */
+export function pageErrors(): string[] {
+  return [...currentPageErrors]
 }
 
 /** Boot DSH in an isolated `DSH_HOME` and return the Chromium page showing its shell. */
@@ -46,6 +52,7 @@ export async function close(): Promise<void> {
     scaffold = undefined
     browser = undefined
     current = undefined
+    currentPageErrors = []
   }
 }
 
@@ -91,6 +98,17 @@ async function newDshPage(): Promise<Page> {
   if (scaffold!.cookie)
     await context.addCookies([scaffold!.cookie.cookie])
   const page = await context.newPage()
+  currentPageErrors = []
+  page.on('pageerror', (error) => {
+    currentPageErrors.push(`pageerror: ${error.stack ?? error.message}`)
+  })
+  page.on('console', (message) => {
+    if (message.type() !== 'error')
+      return
+    const location = message.location()
+    const source = location.url ? ` (${location.url}:${location.lineNumber ?? 0}:${location.columnNumber ?? 0})` : ''
+    currentPageErrors.push(`console.error: ${message.text()}${source}`)
+  })
   // DSH is a single page app, so this navigation is the whole app.
   await page.goto(scaffold!.baseUrl, { waitUntil: 'load' })
   return page

@@ -14,10 +14,7 @@
 | [通用开发协议](<docs/specs/devlopment.md>) | 启用 | 所有代码分析与修改 | — |
 | [客户端协议](<docs/specs/plugin.client.md>) | 启用 | 客户端入口、插槽、组件、状态、样式 | — |
 | [宿主架构协议](<docs/specs/plugin.host.md>) | 启用 | 宿主装配、Agent 工具、事件、文件存储、调度、HTTP 路由 | — |
-| [领域服务协议](<docs/specs/plugin.host.service.md>) | 启用 | 领域服务、宿主能力访问、异步任务与清理 | — |
 | [测试与验证协议](<docs/specs/testing.md>) | 启用 | 测试、视觉对照、故障验证、交付声明 | — |
-| [数据库协议](<docs/specs/plugin.database.md>) | 未启用 | 数据库 schema、迁移、SQL 与持久化 | `skills/database` |
-| [查询协议](<docs/specs/plugin.query.md>) | 未启用 | 客户端数据请求、缓存 key、变更与刷新 | `skills/query` |
 
 ## 沟通与注释
 
