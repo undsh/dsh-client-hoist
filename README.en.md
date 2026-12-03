@@ -12,6 +12,8 @@
 
 <p align='center'><a href="./README.md">中文</a> | English</p>
 
+> No tree-shaking: a shared copy is compiled for the whole entry. Use it only for large libraries every plugin imports whole from the same entry (`echarts/core`, `recharts`).
+
 ## Why?
 
 Plugins bundle their dependencies into `client.js`, so two plugins on the same library put two copies on the page: downloaded, parsed, and initialized twice. For a chart library of a few hundred KB to 1 MB, that is the whole page twice over.

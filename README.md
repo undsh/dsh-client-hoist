@@ -12,6 +12,8 @@
 
 <p align='center'>中文 | <a href="./README.en.md">English</a></p>
 
+> 不支持 tree-shaking：共享副本按条目整包编译，建议只在体积大、各插件都整包引用同一入口的库上使用（如 `echarts/core`、`recharts`）。
+
 ## Why？
 
 插件各自把依赖打进 `client.js`：两个插件共用同一个库，页面里就有两份副本，下载、解析、初始化都要来两遍。图表库这类几百 KB 到 1 MB 的依赖重复一次，整页就多背一次。
