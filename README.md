@@ -1,6 +1,8 @@
+<p align='center'><img src='./icon.svg' width='72' alt='dsh-client-hoist icon' /></p>
+
 <h1 align='center'>dsh-client-hoist</h1>
 
-<p align='center'>Share one runtime copy of a browser dependency across DSH client plugins.</p>
+<p align='center'>让多个 DSH 客户端插件共用同一份浏览器依赖。</p>
 
 <p align='center'>
 <a href="https://npmx.dev/package/dsh-client-hoist"><img src="https://img.shields.io/npm/v/dsh-client-hoist?style=flat&colorA=080f12&colorB=1fa669" alt="npm version"></a>
@@ -8,15 +10,17 @@
 <a href="https://github.com/undsh/dsh-client-hoist/blob/main/LICENSE.md"><img src="https://img.shields.io/github/license/undsh/dsh-client-hoist.svg?style=flat&colorA=080f12&colorB=1fa669" alt="License"></a>
 </p>
 
-## Install
+<p align='center'>中文 | <a href="./README.en.md">English</a></p>
+
+## 安装
 
 ```bash
 pnpm add dsh-client-hoist
 ```
 
-## Usage
+## 使用
 
-Enable it next to your plugin in `cordis.patch.yml`:
+在业务插件的 `cordis.patch.yml` 里插入：
 
 ```yaml
 - insert:
@@ -26,7 +30,7 @@ Enable it next to your plugin in `cordis.patch.yml`:
       name: dsh-client-hoist
 ```
 
-Declare what to share in `package.json`:
+在 `package.json` 里声明要共享的库：
 
 ```json
 {
@@ -40,7 +44,7 @@ Declare what to share in `package.json`:
 }
 ```
 
-Wrap the client build in `tsdown.config.ts`:
+在客户端构建里挂上插件：
 
 ```ts
 import { DshClientHoist } from 'dsh-client-hoist/tsdown'
@@ -55,7 +59,7 @@ export default defineConfig([
 ])
 ```
 
-Import as usual. `client.js` keeps only `require('@tanstack/react-query')`, and the build emits one copy per library plus a manifest:
+代码里照常 `import`。`client.js` 只留下 `require('@tanstack/react-query')`，构建会额外产出一份副本和清单：
 
 ```
 dist/client.js
@@ -63,16 +67,16 @@ dist/client.tanstack-react-query.5.107.1.9f3c1a2b.js
 dist/deps.json
 ```
 
-## How it works
+## 机制
 
-- Build: `share` entries are externalized, bundled once per library, and recorded in `deps.json`; the plugin appends `<output>/deps.json` to `files`.
-- Runtime: the host groups copies by name and major, injects one file per group, and remaps each plugin's `require` to the major it declared. A plugin without a declaration falls back to the highest major.
+- 构建：`share` 里的库被外置，每个库单独打一份副本并写入 `deps.json`；插件同时把 `<output>/deps.json` 补进 `files`。
+- 运行时：宿主按「库名 + major」分组，每组只注入一个文件，并把每个插件的 `require` 重映射到它声明的 major；没有声明的插件使用该库最高的 major。
 
-`react`, `react-dom`, and `@deepseek-ai/*` are already external, so keep them out of `share`. Use `DshClientHoist({ files: false })` to validate `files` instead of editing `package.json`.
+`react`、`react-dom`、`@deepseek-ai/*` 本来就 external，不要写进 `share`。用 `DshClientHoist({ files: false })` 可以只校验 `files`、不改 `package.json`。
 
-The remap wraps `makeRequire`, an internal client module-system method; a signature change in DSH is the one place this package would break.
+重映射包了一层 `makeRequire`——客户端模块系统的内部方法，这是本包唯一依赖非公开接口的地方。
 
-## Development
+## 开发
 
 ```bash
 pnpm install
@@ -80,10 +84,10 @@ pnpm run build
 pnpm run test -- --run
 ```
 
-E2E boots a real DSH instance and Chromium. `DSH_E2E_CLI` selects a specific `dsh` binary.
+E2E 会启动真实的 DSH 与 Chromium；`DSH_E2E_CLI` 可以指定 `dsh` 可执行文件。
 
 ## License
 
 [MIT](./LICENSE.md)
 
-Plugin icon from [Phosphor Icons](https://phosphoricons.com) (MIT).
+插件图标来自 [Phosphor Icons](https://phosphoricons.com)（MIT）。
