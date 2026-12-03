@@ -14,15 +14,15 @@
 
 ## Why?
 
-Plugins bundle their dependencies into `client.js`, so two plugins on the same library put two copies on the page: doubled bytes, and two separate module instances — a cache built by the provider in one copy is invisible from the other.
+Plugins bundle their dependencies into `client.js`, so two plugins on the same library put two copies on the page: downloaded, parsed, and initialized twice. For a chart library of a few hundred KB to 1 MB, that is the whole page twice over.
 
-`dsh-client-hoist` externalizes these libraries, builds one copy per library, then injects one file per name + major group at runtime while remapping each plugin's `require`. Plugins still publish and build on their own.
+`dsh-client-hoist` externalizes these libraries, builds one copy per entry, then injects one file per entry + major group at runtime while remapping each plugin's `require`. Plugins still publish and build on their own.
 
 ```mermaid
 flowchart LR
   A["plugin A: recharts"] --> G["group by name + major"]
   B["plugin B: recharts"] --> G
-  G --> S["one copy: both plugins share the same module instance"]
+  G --> S["one copy: loaded once per page"]
 ```
 
 ## Install
@@ -88,17 +88,18 @@ dist/client.deps.json
 
 The bigger the library, the bigger the win:
 
-| Library | What sharing buys |
+| Library | One copy |
 | --- | --- |
-| `@tanstack/react-query`, `zustand` | separate copies mean separate caches and subscriptions |
-| `recharts`, `echarts` | hundreds of KB to 1 MB per copy, so no duplicate download or parse |
+| `@tanstack/react-query` | tens of KB |
+| `recharts` | hundreds of KB |
+| `echarts` | about 1 MB |
 
-Package root only: listing `echarts` externalizes `echarts` and `echarts/*`, but only the root gets a copy — import from the package root in your code.
+Entries may be subpaths: `echarts/core` and `echarts/charts` count as separate copies. Sharing is per package — once a package is declared, every subpath your code imports has to be declared too, or the runtime reports a missing module.
 
 ## How it works
 
-- Build: `share` entries are externalized, bundled once per library, and recorded in `client.deps.json`; the plugin appends `<output>/client.deps.json` to `files`.
-- Runtime: the host groups copies by name and major, injects one file per group, and remaps each plugin's `require` to the major it declared. A plugin without a declaration falls back to the highest major.
+- Build: `share` entries (a package or a subpath) are externalized, bundled once per entry, and recorded in `client.deps.json`; the plugin appends `<output>/client.deps.json` to `files`.
+- Runtime: the host groups copies by entry and major, injects one file per group, and remaps each plugin's `require` to the major it declared. A plugin without a declaration falls back to the highest major of that entry.
 
 `react`, `react-dom`, and `@deepseek-ai/*` are already external, so keep them out of `share`. Use `DshClientHoist({ files: false })` to validate `files` instead of editing `package.json`.
 

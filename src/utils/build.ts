@@ -39,6 +39,26 @@ export function readPackageJson(root: string): PackageManifest {
   return raw as PackageManifest
 }
 
+const SHARE_ENTRY = /^(?:@[^/\\\s]+\/)?[^/\\\s]+(?:\/[^/\\\s]+)*$/u
+
+/** `echarts/core` resolves to the `echarts` package; a bare name resolves to itself. */
+export function packageNameOf(specifier: string): string {
+  const segments = specifier.split('/')
+  return specifier.startsWith('@') ? segments.slice(0, 2).join('/') : segments[0]!
+}
+
+function assertShareEntry(subject: string, entry: string): void {
+  const segments = entry.split('/')
+  const malformed = !SHARE_ENTRY.test(entry)
+    || (entry.startsWith('@') && segments.length < 2)
+    || segments.includes('.')
+    || segments.includes('..')
+  if (malformed)
+    throw new Error(`dsh-client-hoist: ${subject} dsh.client.share entry ${JSON.stringify(entry)} is not a package name or subpath`)
+  if (isPlatformModule(packageNameOf(entry)))
+    throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must not list platform module ${JSON.stringify(entry)}; the base template already externalizes React and @deepseek-ai/*`)
+}
+
 export function readSharedLibraries(pkg: PackageManifest, subject: string): string[] {
   const share = isRecord(pkg.dsh) && isRecord(pkg.dsh.client) ? pkg.dsh.client.share : undefined
   if (share === undefined)
@@ -47,8 +67,7 @@ export function readSharedLibraries(pkg: PackageManifest, subject: string): stri
     throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must be a non-empty string array`)
   const libraries: string[] = []
   for (const lib of share) {
-    if (isPlatformModule(lib))
-      throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must not list platform module ${JSON.stringify(lib)}; the base template already externalizes React and @deepseek-ai/*`)
+    assertShareEntry(subject, lib)
     if (!libraries.includes(lib))
       libraries.push(lib)
   }

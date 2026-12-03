@@ -3,6 +3,7 @@ import { isPlatformModule } from '../src/config/constants'
 import {
   clientExportDirectory,
   filesCoverOutput,
+  packageNameOf,
   publishEntryPath,
   readSharedLibraries,
 } from '../src/utils/build'
@@ -13,6 +14,16 @@ describe('readSharedLibraries', () => {
     expect(readSharedLibraries(pkg, 'plugin')).toEqual(['mitt', 'date-fns'])
   })
 
+  it('accepts package subpaths as their own share entries', () => {
+    const pkg = { dsh: { client: { share: ['echarts/core', '@acme/charts/sub', 'echarts/core'] } } }
+    expect(readSharedLibraries(pkg, 'plugin')).toEqual(['echarts/core', '@acme/charts/sub'])
+  })
+
+  it('rejects entries that do not name a package or subpath', () => {
+    for (const entry of ['echarts/', '/echarts', '@acme', '@acme/', './echarts', 'echarts/../x', 'echarts//core', 'echarts\\core'])
+      expect(() => readSharedLibraries({ dsh: { client: { share: [entry] } } }, 'plugin'), entry).toThrow(/package name or subpath/u)
+  })
+
   it('treats a missing share list as nothing to hoist', () => {
     expect(readSharedLibraries({}, 'plugin')).toEqual([])
     expect(readSharedLibraries({ dsh: { client: { platform: 'web' } } }, 'plugin')).toEqual([])
@@ -20,11 +31,21 @@ describe('readSharedLibraries', () => {
 
   it('rejects platform modules the template already externalizes', () => {
     expect(() => readSharedLibraries({ dsh: { client: { share: ['react'] } } }, 'plugin')).toThrow(/platform module/u)
+    expect(() => readSharedLibraries({ dsh: { client: { share: ['react-dom/client'] } } }, 'plugin')).toThrow(/platform module/u)
     expect(() => readSharedLibraries({ dsh: { client: { share: ['@deepseek-ai/dsh-client-store'] } } }, 'plugin')).toThrow(/platform module/u)
   })
 
   it('rejects a share list that is not an array of non-empty strings', () => {
     expect(() => readSharedLibraries({ dsh: { client: { share: ['mitt', ''] } } }, 'plugin')).toThrow(/string array/u)
+  })
+})
+
+describe('packageNameOf', () => {
+  it('maps a subpath back to the package that owns it', () => {
+    expect(packageNameOf('mitt')).toBe('mitt')
+    expect(packageNameOf('echarts/core')).toBe('echarts')
+    expect(packageNameOf('@acme/charts')).toBe('@acme/charts')
+    expect(packageNameOf('@acme/charts/sub')).toBe('@acme/charts')
   })
 })
 

@@ -14,15 +14,15 @@
 
 ## Why？
 
-插件各自把依赖打进 `client.js`：两个插件共用同一个库，页面里就有两份副本——体积翻倍，模块实例也各算各的，Provider 建好的缓存在另一份里根本看不见。
+插件各自把依赖打进 `client.js`：两个插件共用同一个库，页面里就有两份副本，下载、解析、初始化都要来两遍。图表库这类几百 KB 到 1 MB 的依赖重复一次，整页就多背一次。
 
-`dsh-client-hoist` 把这类库从 `client.js` 外置，每库只打一份；运行时按「库名 + major」注入一份，再把各插件的 `require` 重映射过去。插件照旧独立发布、独立构建。
+`dsh-client-hoist` 把这类库从 `client.js` 外置，每个条目只打一份；运行时按「条目 + major」注入一份，再把各插件的 `require` 重映射过去。插件照旧独立发布、独立构建。
 
 ```mermaid
 flowchart LR
   A["插件 A：recharts"] --> G["按「库名 + major」分组"]
   B["插件 B：recharts"] --> G
-  G --> S["一份副本：两个插件共用同一个模块实例"]
+  G --> S["一份副本：页面只加载一次"]
 ```
 
 ## 安装
@@ -88,17 +88,18 @@ dist/client.deps.json
 
 体积越大收益越大：
 
-| 库 | 收益 |
+| 库 | 单份大小 |
 | --- | --- |
-| `@tanstack/react-query`、`zustand` | 副本分开，缓存与订阅就各算各的 |
-| `recharts`、`echarts` | 单份数百 KB 到 1 MB，省掉重复下载与解析 |
+| `@tanstack/react-query` | 几十 KB |
+| `recharts` | 几百 KB |
+| `echarts` | 约 1 MB |
 
-只认包根入口：`share` 里写 `echarts` 会连 `echarts/*` 一起外置，但只为包根产出副本，代码里请从包根 import。
+条目可以是子路径，`echarts/core`、`echarts/charts` 各算一份；共享按包生效，声明了某个包之后，代码里用到的子路径都要一并声明，否则运行时会报找不到模块。
 
 ## 机制
 
-- 构建：`share` 里的库被外置，每个库单独打一份副本并写入 `client.deps.json`；插件同时把 `<output>/client.deps.json` 补进 `files`。
-- 运行时：宿主按「库名 + major」分组，每组只注入一个文件，并把每个插件的 `require` 重映射到它声明的 major；没有声明的插件使用该库最高的 major。
+- 构建：`share` 的条目（包名或子路径）被外置，每个条目单独打一份副本并写入 `client.deps.json`；插件同时把 `<output>/client.deps.json` 补进 `files`。
+- 运行时：宿主按「条目 + major」分组，每组只注入一个文件，并把每个插件的 `require` 重映射到它声明的 major；没有声明的插件使用该条目最高的 major。
 
 `react`、`react-dom`、`@deepseek-ai/*` 本来就 external，不要写进 `share`。用 `DshClientHoist({ files: false })` 可以只校验 `files`、不改 `package.json`。
 

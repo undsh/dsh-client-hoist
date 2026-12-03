@@ -11,6 +11,7 @@ import {
   DEPS_FILE,
   escapeRegExp,
   filesCoverOutput,
+  packageNameOf,
   publishEntryPath,
   readPackageJson,
   readSharedLibraries,
@@ -42,11 +43,12 @@ type ExternalValue = UserConfig['external']
 type ExternalPattern = string | RegExp
 
 function sharedPatterns(share: readonly string[]): ExternalPattern[] {
-  return [...PLATFORM_MODULES, ...share.flatMap(lib => [lib, new RegExp(`^${escapeRegExp(lib)}/`)])]
+  const packages = [...new Set(share.map(packageNameOf))]
+  return [...PLATFORM_MODULES, ...packages.flatMap(pkg => [pkg, new RegExp(`^${escapeRegExp(pkg)}/`)])]
 }
 
 function matchesShared(id: string, share: readonly string[]): boolean {
-  return isPlatformModule(id) || share.some(lib => id === lib || id.startsWith(`${lib}/`))
+  return isPlatformModule(id) || share.some(lib => packageNameOf(id) === packageNameOf(lib))
 }
 
 function mergeExternal(external: ExternalValue, share: readonly string[]): ExternalValue {
@@ -120,7 +122,7 @@ async function emitSharedBundles(build: HoistBuild, updateFiles: boolean): Promi
   const deps: Record<string, DepRecord> = {}
   const output: { path: string, code: string }[] = []
   for (const lib of share) {
-    const installed = resolveInstalledPackage(root, lib)
+    const installed = resolveInstalledPackage(root, packageNameOf(lib))
     const parts = versionParts(installed.version)
     if (parts === undefined)
       throw new Error(`dsh-client-hoist: ${lib} ${installed.version} is not a semantic version`)

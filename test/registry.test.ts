@@ -91,6 +91,20 @@ describe('buildHoistModel', () => {
     expect(model.groups).toHaveLength(2)
   })
 
+  it('keeps a package root and its subpaths in separate groups', () => {
+    const model = buildHoistModel([
+      row('plugin-a', 'rev-a', {
+        'echarts': dep('5.5.0', 'client.echarts.5.5.0.aaaa1111.js'),
+        'echarts/core': dep('5.5.0', 'client.echarts-core.5.5.0.aaaa1111.js'),
+      }),
+      row('plugin-b', 'rev-b', { 'echarts/core': dep('5.4.3', 'client.echarts-core.5.4.3.bbbb2222.js') }),
+    ])
+    expect(model.groups.map(group => group.id)).toEqual(['echarts/core@5', 'echarts@5'])
+    expect(model.ownerMap['plugin-a']).toEqual({ 'echarts': 'echarts@5', 'echarts/core': 'echarts/core@5' })
+    expect(model.groups.find(group => group.id === 'echarts/core@5')?.version).toBe('5.5.0')
+    expect(model.defaults).toEqual({ 'echarts': 'echarts@5', 'echarts/core': 'echarts/core@5' })
+  })
+
   it('produces no rows for a graph without manifest data', () => {
     expect(buildHoistModel([])).toEqual({ groups: [], ownerMap: {}, defaults: {} })
   })

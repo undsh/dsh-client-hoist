@@ -43,13 +43,24 @@ function readPackageJson(root) {
 	if (!isRecord(raw)) throw new Error(`dsh-client-hoist: package.json under ${root} is not an object`);
 	return raw;
 }
+const SHARE_ENTRY = /^(?:@[^/\\\s]+\/)?[^/\\\s]+(?:\/[^/\\\s]+)*$/u;
+/** `echarts/core` resolves to the `echarts` package; a bare name resolves to itself. */
+function packageNameOf(specifier) {
+	const segments = specifier.split("/");
+	return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
+}
+function assertShareEntry(subject, entry) {
+	const segments = entry.split("/");
+	if (!SHARE_ENTRY.test(entry) || entry.startsWith("@") && segments.length < 2 || segments.includes(".") || segments.includes("..")) throw new Error(`dsh-client-hoist: ${subject} dsh.client.share entry ${JSON.stringify(entry)} is not a package name or subpath`);
+	if (isPlatformModule(packageNameOf(entry))) throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must not list platform module ${JSON.stringify(entry)}; the base template already externalizes React and @deepseek-ai/*`);
+}
 function readSharedLibraries(pkg, subject) {
 	const share = isRecord(pkg.dsh) && isRecord(pkg.dsh.client) ? pkg.dsh.client.share : void 0;
 	if (share === void 0) return [];
 	if (!Array.isArray(share) || share.some((item) => typeof item !== "string" || item === "")) throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must be a non-empty string array`);
 	const libraries = [];
 	for (const lib of share) {
-		if (isPlatformModule(lib)) throw new Error(`dsh-client-hoist: ${subject} dsh.client.share must not list platform module ${JSON.stringify(lib)}; the base template already externalizes React and @deepseek-ai/*`);
+		assertShareEntry(subject, lib);
 		if (!libraries.includes(lib)) libraries.push(lib);
 	}
 	return libraries;
@@ -156,10 +167,11 @@ function versionParts(version) {
 //#endregion
 //#region src/utils/tsdown.ts
 function sharedPatterns(share) {
-	return [...PLATFORM_MODULES, ...share.flatMap((lib) => [lib, new RegExp(`^${escapeRegExp(lib)}/`)])];
+	const packages = [...new Set(share.map(packageNameOf))];
+	return [...PLATFORM_MODULES, ...packages.flatMap((pkg) => [pkg, new RegExp(`^${escapeRegExp(pkg)}/`)])];
 }
 function matchesShared(id, share) {
-	return isPlatformModule(id) || share.some((lib) => id === lib || id.startsWith(`${lib}/`));
+	return isPlatformModule(id) || share.some((lib) => packageNameOf(id) === packageNameOf(lib));
 }
 function mergeExternal(external, share) {
 	if (typeof external === "function") return (id, importer, isResolved) => matchesShared(id, share) ? true : external(id, importer, isResolved);
@@ -220,7 +232,7 @@ async function emitSharedBundles(build, updateFiles) {
 	const deps = {};
 	const output = [];
 	for (const lib of share) {
-		const installed = resolveInstalledPackage(root, lib);
+		const installed = resolveInstalledPackage(root, packageNameOf(lib));
 		const parts = versionParts(installed.version);
 		if (parts === void 0) throw new Error(`dsh-client-hoist: ${lib} ${installed.version} is not a semantic version`);
 		const code = await bundleSharedLibrary(root, lib, `${lib}@${parts.major}`);
