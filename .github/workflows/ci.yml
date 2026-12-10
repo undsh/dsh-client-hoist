@@ -24,7 +24,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
       - name: Install DSH and Playwright
-        run: pnpm install -g @deepseek-ai/dsh@0.2.2-rc.2 && pnpm exec playwright install chromium
+        run: pnpm install -g @deepseek-ai/dsh@0.2.3-alpha.4 && pnpm exec playwright install chromium
 
       - name: Install Playwright system dependencies
         if: runner.os == 'Linux'
