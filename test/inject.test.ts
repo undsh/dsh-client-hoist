@@ -1,7 +1,8 @@
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
 import type { HoistModel } from '../src/utils/registry'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { HOIST_DATA_GLOBAL } from '../src/config/constants'
+import { HOIST_DATA_GLOBAL, HOIST_INSTALL_GLOBAL } from '../src/config/constants'
 import { groupUrl, HOIST_PATCHER_SCRIPT, hoistInjections } from '../src/utils/inject'
 
 const model: HoistModel = {
@@ -53,6 +54,25 @@ describe('hoistInjections', () => {
     expect(HOIST_PATCHER_SCRIPT).toContain('require.async = base.async')
     expect(HOIST_PATCHER_SCRIPT).toContain('require.asset = base.asset')
     expect(HOIST_PATCHER_SCRIPT).toContain('__dshClientHoist')
+  })
+
+  it('forwards every makeRequire argument the loaded host passes', () => {
+    const context: Record<string, unknown> = { [HOIST_DATA_GLOBAL]: { ownerMap: {}, defaults: {} } }
+    runInNewContext(HOIST_PATCHER_SCRIPT, context)
+    const install = context[HOIST_INSTALL_GLOBAL] as (modules: unknown) => void
+    const received: unknown[][] = []
+    const modules = {
+      makeRequire: (...args: unknown[]) => {
+        received.push(args)
+        return { async: () => undefined, asset: () => undefined }
+      },
+    }
+    install(modules)
+    const onEdgesChanged = (): void => undefined
+    modules.makeRequire('plugin-a', new Set(['plugin-b']), onEdgesChanged)
+    expect(received).toHaveLength(1)
+    expect(received[0]?.[0]).toBe('plugin-a')
+    expect(received[0]?.[2]).toBe(onEdgesChanged)
   })
 
   it('queues copy registrations when the loader facade is not installed yet', () => {
