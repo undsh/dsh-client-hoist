@@ -71,7 +71,10 @@ function waitForLaunchUrl(child: NonNullable<ReturnType<typeof x>['process']>, b
       rejectUrl(err)
     }
 
-    const timer = setTimeout(() => finishReject(new Error('isolated DSH startup timed out')), STARTUP_TIMEOUT_MS)
+    const timer = setTimeout(() => {
+      const sanitized = output.replace(/token=\S+/gu, 'token=[redacted]')
+      finishReject(new Error(`isolated DSH startup timed out; output: ${sanitized}`))
+    }, STARTUP_TIMEOUT_MS)
 
     function onExit() {
       const sanitized = output.replace(/token=\S+/gu, 'token=[redacted]')
