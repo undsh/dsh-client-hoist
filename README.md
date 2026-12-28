@@ -29,6 +29,8 @@ flowchart LR
 
 ## 安装
 
+需要 DSH `^0.4.0-rc.1`（DSH 0.4.x 与 Cordis 4.3）；仍在使用 DSH 0.3.x 的项目请保留 `dsh-client-hoist@0.3.0`。
+
 ```bash
 pnpm add dsh-client-hoist
 pnpm add @tanstack/react-query -D # 由于默认会打包为副本，所以不需要放在 dependencies 里
