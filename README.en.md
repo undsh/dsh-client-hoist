@@ -29,6 +29,8 @@ flowchart LR
 
 ## Install
 
+Requires DSH `^0.4.0-rc.1` (DSH 0.4.x with Cordis 4.3); projects still on DSH 0.3.x should stay on `dsh-client-hoist@0.3.0`.
+
 ```bash
 pnpm add dsh-client-hoist
 pnpm add @tanstack/react-query -D # Since the default behavior is to bundle copies, it's not necessary to declare in dependencies.
